@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy Birthday Maya</title>
+<meta name="claude:search" content="An animated birthday greeting for Maya. A six-part surprise with flying neon wishes, a galaxy, a gift, a letter, a message and a candle with fireworks, plus a birthday tune.">
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:600 20px system-ui,sans-serif;color:#fff;background:#1a0614;border:2px solid #ff5fc4;border-radius:40px;padding:18px 30px;box-shadow:0 0 24px #ff2fae;white-space:nowrap;cursor:pointer}
+#snd{left:auto;top:calc(12px + env(safe-area-inset-top,0px));right:12px;transform:none;font-size:14px;padding:8px 14px;box-shadow:none}
+.s{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:calc(56px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));box-sizing:border-box;text-align:center;color:#fff;font:18px/1.6 system-ui,sans-serif;overflow:auto}
+h1{font-size:clamp(36px,11vw,72px);line-height:1.15;margin:0;text-shadow:0 0 12px #ff5fc4,0 0 36px #a23cff;animation:glow 2s ease-in-out infinite alternate}
+@keyframes glow{to{text-shadow:0 0 22px #ff5fc4,0 0 60px #a23cff}}
+.s p{margin:0;max-width:32em}
+.s button,#snd{position:static;transform:none;flex:none}
+#snd{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px}
+.big{font-size:110px!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;filter:drop-shadow(0 0 24px #c04cff);animation:bob 1.4s ease-in-out infinite alternate}
+@keyframes bob{to{translate:0 -14px}}
+.paper{background:#fff0f6;color:#3a0b26;border-radius:6px;padding:26px 22px;font:19px/1.7 Georgia,serif;box-shadow:0 0 40px #ff5fc480}
+@media (prefers-reduced-motion:reduce){h1,.big{animation:none}}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c" aria-label="Happy Birthday Maya"></canvas>
+<section class="s"><h1>Happy Birthday Maya</h1><p>A little universe made just for you.</p><button data-n>Start the surprise</button></section>
+<section class="s" hidden><h1>Your galaxy</h1><p>May every star up there carry a wish for you: joy, good health, big dreams and lots of laughter.</p><button data-n>I have something for you</button></section>
+<section class="s" hidden><p>Tap the gift to open it</p><button class="big" data-n aria-label="Open the gift">🎁</button></section>
+<section class="s" hidden><p>There’s a letter inside. Tap to open.</p><button class="big" id="env" aria-label="Open the letter">💌</button><div class="paper" id="letter" hidden><p>Dear Maya,<br>Today is all about you. Thank you for being the person who makes ordinary days feel special. I hope this year is as kind to you as you are to others.</p></div><button data-n id="after" hidden>Read one more message</button></section>
+<section class="s" hidden><h1>For you, Maya</h1><p>Keep smiling, keep dreaming, and never forget how much you are cared for. Happy birthday!</p><button data-n>One last surprise</button></section>
+<section class="s" hidden><h1 id="wt">Make a wish</h1><p id="wp">Close your eyes, wish, then blow out the candle by tapping it.</p><button class="big" id="cake" aria-label="Blow out the candle">🎂</button><button id="again" hidden>Play it again</button></section>
+<button id="snd" hidden>Sound off</button>
+<script>
+const TEXT='Happy Birthday Maya';
+const c=document.getElementById('c'),x=c.getContext('2d'),snd=document.getElementById('snd');
+let cur=0,party=false,sp=[],W,H,D,px=0,py=0,ac,gain,muted=false;
+function size(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D}
+size();addEventListener('resize',size);
+const colors=['#8fe9ff','#ff5fc4','#ffb3f4','#ffd76a'];
+const sprites=colors.map(col=>{const s=document.createElement('canvas');s.width=1200;s.height=200;const g=s.getContext('2d');
+g.font='600 100px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor=col;g.fillStyle=col;
+for(const b of[50,24]){g.shadowBlur=b;g.fillText(TEXT,600,100,1100)}
+g.shadowBlur=8;g.fillStyle='#fff';g.fillText(TEXT,600,100,1100);return s});
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const make=(heart,z)=>({heart,x:rnd(-900,900),y:rnd(-1100,1100),z:z||rnd(1200,1700),r:rnd(-.2,.2)});
+const items=Array.from({length:110},(_,i)=>make(i%5<2,rnd(60,1700)));
+function heart(s){x.fillStyle='#ff2a1f';x.beginPath();x.moveTo(0,s*.35);x.bezierCurveTo(-s,-s*.3,-s*.45,-s,0,-s*.45);x.bezierCurveTo(s*.45,-s,s,-s*.3,0,s*.35);x.fill()}
+let last=0;
+function frame(now){const dt=Math.min(now-last,50)/16;last=now;
+x.setTransform(D,0,0,D,0,0);x.fillStyle='#05010d';x.fillRect(0,0,W,H);
+if(cur>0){for(const[u,v,col]of[[.25,.3,'#6a1fb0'],[.8,.7,'#a0186f']]){const g=x.createRadialGradient(W*u,H*v,0,W*u,H*v,Math.max(W,H)*.6);g.addColorStop(0,col+'88');g.addColorStop(1,col+'00');x.fillStyle=g;x.fillRect(0,0,W,H)}}
+x.fillStyle='#fff';for(let i=0;i<140;i++){x.globalAlpha=.3+.6*Math.abs(Math.sin(now/900+i));x.fillRect(i*137.5%W,i*91.7%H,2,2)}x.globalAlpha=1;
+if(cur===0||party){const col=Math.floor(now/6000)%colors.length,f=Math.min(W,H)*.9;
+items.sort((a,b)=>b.z-a.z);
+for(const p of items){p.z-=4*dt;if(p.z<60)Object.assign(p,make(p.heart));
+const k=f/p.z;x.save();x.translate(W/2+(p.x+px*(1-p.z/1700))*k,H/2+(p.y+py*(1-p.z/1700))*k);x.rotate(p.r);
+x.globalAlpha=Math.min(1,(1700-p.z)/500);
+if(p.heart)heart(38*k);else x.drawImage(sprites[col],-300*k,-50*k,600*k,100*k);x.restore()}}
+if(party&&Math.random()<.05){const u=rnd(0,W),v=rnd(0,H*.6),col=colors[Math.random()*4|0];for(let i=0;i<50;i++){const a=i/50*6.28,q=rnd(1,5);sp.push({x:u,y:v,a:Math.cos(a)*q,b:Math.sin(a)*q,l:1,col})}}
+sp=sp.filter(p=>(p.l-=.012*dt)>0);for(const p of sp){p.x+=p.a*dt;p.y+=p.b*dt;p.b+=.04*dt;x.globalAlpha=p.l;x.fillStyle=p.col;x.fillRect(p.x,p.y,3,3)}x.globalAlpha=1;
+requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+addEventListener('pointermove',e=>{px=(e.clientX/W-.5)*500;py=(e.clientY/H-.5)*500});
+function tune(){const G=392,A=440,B=494,C=523,D5=587,E=659,F=698,G5=784;
+const n=[[G,.75],[G,.25],[A,1],[G,1],[C,1],[B,2],[G,.75],[G,.25],[A,1],[G,1],[D5,1],[C,2],[G,.75],[G,.25],[G5,1],[E,1],[C,1],[B,1],[A,2],[F,.75],[F,.25],[E,1],[C,1],[D5,1],[C,2]];
+let t=ac.currentTime+.1;for(const[f,d]of n){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;
+g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d*.55);
+o.connect(g).connect(gain);o.start(t);o.stop(t+d*.55);t+=d*.55}
+setTimeout(tune,(t-ac.currentTime+1.5)*1000)}
+const $=i=>document.getElementById(i),S=[...document.querySelectorAll('.s')];
+function show(n){S[cur].hidden=true;cur=n;S[n].hidden=false}
+document.querySelectorAll('[data-n]').forEach(el=>el.onclick=()=>{
+if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)();gain=ac.createGain();gain.connect(ac.destination);tune();snd.hidden=false}catch(e){}
+show(cur+1)});
+$('env').onclick=()=>{$('env').hidden=true;$('letter').hidden=false;$('after').hidden=false};
+$('cake').onclick=()=>{party=true;$('cake').textContent='🎉';$('wt').textContent='Happy Birthday Maya';$('wp').textContent='May your wish come true.';$('again').hidden=false};
+$('again').onclick=()=>{party=false;$('env').hidden=false;$('letter').hidden=true;$('after').hidden=true;$('cake').textContent='🎂';$('wt').textContent='Make a wish';$('wp').textContent='Close your eyes, wish, then blow out the candle by tapping it.';$('again').hidden=true;show(0)};
+snd.onclick=()=>{muted=!muted;gain.gain.value=muted?0:1;snd.textContent=muted?'Sound on':'Sound off'};
+</script></body></html>
